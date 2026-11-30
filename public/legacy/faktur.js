@@ -1832,7 +1832,7 @@ function fkInvoiceDocHtml(inv) {
       '<div class="inv-doc-sum-row inv-doc-sum-due"><span>Saldo terutang</span><span>' + fkMoneyDoc(Math.max(0, inv.balanceDue)) + "</span></div>";
 
    var banks = (b.bankAccounts || []).map(function (a) {
-      return '<div class="inv-doc-bank"><strong>' + fkEsc(a.bank) + " " + fkEsc(a.number) + "</strong>" + (a.holder ? "<br>a/n " + fkEsc(a.holder) : "") + "</div>";
+      return '<div class="inv-doc-bank"><strong>' + fkEsc(a.bank) + " " + fkEsc(a.number) + "</strong>" + (a.branch ? "<br>" + fkEsc(a.branch) : "") + (a.holder ? "<br>a/n " + fkEsc(a.holder) : "") + "</div>";
    }).join("");
 
    return (
@@ -2049,7 +2049,7 @@ window.fkSendWhatsApp = function () {
    if (inv.balanceDue > 0) lines.push("Jatuh tempo: " + fkFmtDate(inv.dueDate));
    if ((b.bankAccounts || []).length && inv.balanceDue > 0) {
       lines.push("", "Pembayaran ke:");
-      b.bankAccounts.forEach(function (a) { lines.push(a.bank + " " + a.number + (a.holder ? " a/n " + a.holder : "")); });
+      b.bankAccounts.forEach(function (a) { lines.push(a.bank + " " + a.number + (a.branch ? " (" + a.branch + ")" : "") + (a.holder ? " a/n " + a.holder : "")); });
    }
    lines.push("", "Terima kasih.");
    var phone = FakturCalc.normalizeWaPhone(inv.customer.phone);
@@ -2079,7 +2079,7 @@ function fkSettingsFormFromDoc(s) {
       documentTitle: fkDocTitle(s.documentTitle),
       address: s.address || "",
       logoUrl: s.logoUrl || "",
-      bankAccounts: Array.isArray(s.bankAccounts) && s.bankAccounts.length ? s.bankAccounts.map(function (b) { return Object.assign({}, b); }) : [{ bank: "", number: "", holder: "" }],
+      bankAccounts: Array.isArray(s.bankAccounts) && s.bankAccounts.length ? s.bankAccounts.map(function (b) { return Object.assign({}, b); }) : [{ bank: "", number: "", branch: "", holder: "" }],
       terms: s.terms != null ? s.terms : "Pembayaran wajib dilakukan dalam 7 hari setelah tanggal faktur, kecuali disepakati lain.",
       defaultDueDays: Number.isInteger(s.defaultDueDays) ? s.defaultDueDays : 7,
       numberPrefix: s.numberPrefix || "INV",
@@ -2113,6 +2113,7 @@ function fkRenderSettings() {
          '<div class="fk-bank-row">' +
          '<input class="form-input" value="' + fkEsc(b.bank) + '" oninput="fkSetBank(' + i + ', \'bank\', this.value)" placeholder="Bank, mis. BCA" aria-label="Bank">' +
          '<input class="form-input" value="' + fkEsc(b.number) + '" inputmode="numeric" oninput="fkSetBank(' + i + ', \'number\', this.value)" placeholder="No. rekening" aria-label="Nomor rekening">' +
+         '<input class="form-input" value="' + fkEsc(b.branch) + '" oninput="fkSetBank(' + i + ', \'branch\', this.value)" placeholder="Cabang, mis. KCP ..." aria-label="Cabang">' +
          '<input class="form-input" value="' + fkEsc(b.holder) + '" oninput="fkSetBank(' + i + ', \'holder\', this.value)" placeholder="Atas nama" aria-label="Atas nama">' +
          '<button type="button" class="action-btn del" onclick="fkRemoveBank(' + i + ')" aria-label="Hapus rekening"><i class="fas fa-trash"></i></button>' +
          "</div>"
@@ -2225,13 +2226,13 @@ window.fkSetBank = function (i, field, value) {
 };
 
 window.fkAddBank = function () {
-   fk.settingsForm.bankAccounts.push({ bank: "", number: "", holder: "" });
+   fk.settingsForm.bankAccounts.push({ bank: "", number: "", branch: "", holder: "" });
    fkRenderSettings();
 };
 
 window.fkRemoveBank = function (i) {
    fk.settingsForm.bankAccounts.splice(i, 1);
-   if (!fk.settingsForm.bankAccounts.length) fk.settingsForm.bankAccounts.push({ bank: "", number: "", holder: "" });
+   if (!fk.settingsForm.bankAccounts.length) fk.settingsForm.bankAccounts.push({ bank: "", number: "", branch: "", holder: "" });
    fkRenderSettings();
 };
 
@@ -2278,8 +2279,8 @@ window.fkSaveSettings = async function () {
    if (!String(f.businessName || "").trim()) return fkToast("Nama usaha wajib diisi", "warning");
    if (!/^[A-Z0-9]{1,6}$/.test(f.numberPrefix || "")) return fkToast("Awalan nomor 1–6 huruf atau angka", "warning");
    var banks = f.bankAccounts
-      .map(function (b) { return { bank: String(b.bank || "").trim(), number: String(b.number || "").trim(), holder: String(b.holder || "").trim() }; })
-      .filter(function (b) { return b.bank || b.number || b.holder; });
+      .map(function (b) { return { bank: String(b.bank || "").trim(), number: String(b.number || "").trim(), branch: String(b.branch || "").trim(), holder: String(b.holder || "").trim() }; })
+      .filter(function (b) { return b.bank || b.number || b.branch || b.holder; });
    if (banks.some(function (b) { return !b.bank || !b.number; })) return fkToast("Lengkapi nama bank dan nomor rekening", "warning");
    var tax = f.defaultTax || { type: "none", value: 0, label: "PPN" };
    var doc = {
@@ -2305,7 +2306,7 @@ window.fkSaveSettings = async function () {
    try {
       await db.collection("invoice_settings").doc("default").set(doc, { merge: true });
       fk.settings = Object.assign({}, fk.settings || {}, doc);
-      fk.settingsForm.bankAccounts = banks.length ? banks : [{ bank: "", number: "", holder: "" }];
+      fk.settingsForm.bankAccounts = banks.length ? banks : [{ bank: "", number: "", branch: "", holder: "" }];
       fkToast("Pengaturan faktur tersimpan", "success");
    } catch (err) {
       fkToast(fkErrorMessage(err, "Gagal menyimpan pengaturan"), "error");

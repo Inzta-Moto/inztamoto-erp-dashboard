@@ -1356,7 +1356,7 @@ body.fk-sheet-open { overflow: hidden }
 
 .fk-logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px }
 .fk-logo-preview { width: 64px; height: 64px; border-radius: 12px; object-fit: contain; border: 1px solid var(--border-light); display: inline-flex; align-items: center; justify-content: center }
-.fk-bank-row { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr 36px; gap: 8px; align-items: center; margin-bottom: 8px }
+.fk-bank-row { display: grid; grid-template-columns: 0.8fr 1.2fr 1.2fr 1.4fr 36px; gap: 8px; align-items: center; margin-bottom: 8px }
 .fk-number-info { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--primary-light) }
 .fk-number-info strong { font-size: 18px; letter-spacing: .02em }
 
@@ -1446,7 +1446,7 @@ body.fk-sheet-open { overflow: hidden }
   .fk-sheet-tall { height: 88vh }
   .fk-sheet-foot { border-radius: 0 }
   .fk-bank-row { grid-template-columns: 1fr 36px; padding-bottom: 10px; border-bottom: 1px solid var(--border-light) }
-  .fk-bank-row input:nth-child(2), .fk-bank-row input:nth-child(3) { grid-column: 1 / -1 }
+  .fk-bank-row input:nth-child(2), .fk-bank-row input:nth-child(3), .fk-bank-row input:nth-child(4) { grid-column: 1 / -1 }
   .fk-bank-row button { grid-column: 2 / 3; grid-row: 1 }
 }
 @media (max-width: 380px) {
